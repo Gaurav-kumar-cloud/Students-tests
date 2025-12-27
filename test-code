@@ -1,0 +1,504 @@
+import React, { useState, useEffect } from 'react';
+import { Clock, Plus, X, Mail, Send, Award, Edit2 } from 'lucide-react';
+
+const StudentTestSystem = () => {
+  const [mode, setMode] = useState('teacher'); // 'teacher', 'student', 'results'
+  const [questions, setQuestions] = useState([
+    {id: 1, question: "UNIX was originally developed in which year?", options: ["1975", "1969", "1985", "1991"], correctAnswer: 1},
+    {id: 2, question: "Who were the main creators of UNIX?", options: ["Linus Torvalds and Richard Stallman", "Andrew Tanenbaum", "Ken Thompson and Dennis Ritchie", "Bill Gates and Paul Allen"], correctAnswer: 2},
+    {id: 3, question: "UNIX was rewritten in which programming language in 1973?", options: ["Java", "Assembly", "Python", "C"], correctAnswer: 3},
+    {id: 4, question: "MINIX was created mainly for which purpose?", options: ["Commercial servers", "Gaming", "Teaching operating system concepts", "Mobile phones"], correctAnswer: 2},
+    {id: 5, question: "Linux was first announced by Linus Torvalds in which year?", options: ["1987", "1990", "1991", "1995"], correctAnswer: 2},
+    {id: 6, question: "Which Linux distribution is mainly used for enterprise environments?", options: ["Kali Linux", "Ubuntu", "Fedora", "Red Hat Enterprise Linux"], correctAnswer: 3},
+    {id: 7, question: "Which Linux distribution is popular for penetration testing?", options: ["Debian", "Kali Linux", "CentOS", "Rocky Linux"], correctAnswer: 1},
+    {id: 8, question: "Linux is best described as:", options: ["Proprietary operating system", "Closed-source OS", "Open-source operating system", "Single-user OS"], correctAnswer: 2},
+    {id: 9, question: "Which component is the core of the Linux operating system?", options: ["Shell", "User", "Kernel", "Application"], correctAnswer: 2},
+    {id: 10, question: "Linux can be installed on which devices?", options: ["Servers only", "Desktops only", "Mobile phones only", "Servers, desktops, mobiles, embedded systems"], correctAnswer: 3},
+    {id: 11, question: "What is an Operating System?", options: ["Hardware device", "Application software", "System software that manages hardware", "Programming language"], correctAnswer: 2},
+    {id: 12, question: "Which of the following is NOT a function of an OS?", options: ["Managing memory", "Controlling CPU", "Writing application code", "Managing files"], correctAnswer: 2},
+    {id: 13, question: "Who interacts directly with the computer system?", options: ["Kernel", "Hardware", "User", "BIOS"], correctAnswer: 2},
+    {id: 14, question: "Can a user directly access hardware in Linux?", options: ["Yes", "No", "Only root user can", "Only via GUI"], correctAnswer: 1},
+    {id: 15, question: "Root user is also known as:", options: ["Secondary user", "Guest user", "Superuser", "Normal user"], correctAnswer: 2},
+    {id: 16, question: "What is the role of the Shell in Linux?", options: ["Controls hardware", "Stores files", "Acts as an interface between user and kernel", "Manages memory"], correctAnswer: 2},
+    {id: 17, question: "Which of the following is a Linux shell?", options: ["Bash", "BIOS", "Kernel", "CPU"], correctAnswer: 0},
+    {id: 18, question: "Which shell is most commonly used in Linux?", options: ["csh", "ksh", "sh", "bash"], correctAnswer: 3},
+    {id: 19, question: "Which component manages CPU, memory, and devices?", options: ["Shell", "Kernel", "User", "Application"], correctAnswer: 1},
+    {id: 20, question: "Correct flow of command execution in Linux is:", options: ["Kernel → Shell → User → Hardware", "User → Kernel → Shell → Hardware", "User → Shell → Kernel → Hardware", "Hardware → Kernel → Shell → User"], correctAnswer: 2},
+    {id: 21, question: "Which command shows the current working directory?", options: ["ls", "pwd", "cd", "whoami"], correctAnswer: 1},
+    {id: 22, question: "Which command is used to list hidden files?", options: ["ls -l", "ls -h", "ls -a", "ls -R"], correctAnswer: 2},
+    {id: 23, question: "Which command creates an empty file?", options: ["mkdir", "touch", "cat", "cp"], correctAnswer: 1},
+    {id: 24, question: "Which command is used to delete a directory recursively?", options: ["rm", "rm -d", "rm -r", "delete"], correctAnswer: 2},
+    {id: 25, question: "Which command is used to view the last lines of a file?", options: ["head", "cat", "less", "tail"], correctAnswer: 3},
+    {id: 26, question: "Which directory contains user home directories?", options: ["/root", "/bin", "/home", "/usr"], correctAnswer: 2},
+    {id: 27, question: "Where are system configuration files stored?", options: ["/var", "/etc", "/lib", "/boot"], correctAnswer: 1},
+    {id: 28, question: "Which directory stores log files?", options: ["/tmp", "/proc", "/var", "/mnt"], correctAnswer: 2},
+    {id: 29, question: "Which command shows the currently logged-in user?", options: ["uname", "whoami", "uptime", "date"], correctAnswer: 1},
+    {id: 30, question: "Which directory contains kernel and bootloader files?", options: ["/dev", "/lib", "/boot", "/proc"], correctAnswer: 2}
+  ]);
+  const [currentQuestion, setCurrentQuestion] = useState({
+    question: '',
+    options: ['', '', '', ''],
+    correctAnswer: 0
+  });
+  const [studentEmail, setStudentEmail] = useState('');
+  const [studentAnswers, setStudentAnswers] = useState([]);
+  const [timeRemaining, setTimeRemaining] = useState(1800); // 30 minutes in seconds
+  const [testStarted, setTestStarted] = useState(false);
+  const [testCompleted, setTestCompleted] = useState(false);
+  const [testLink, setTestLink] = useState('');
+  const [showResults, setShowResults] = useState(false);
+  const [studentResult, setStudentResult] = useState(null);
+
+  // Timer effect
+  useEffect(() => {
+    let timer;
+    if (testStarted && !testCompleted && timeRemaining > 0) {
+      timer = setInterval(() => {
+        setTimeRemaining(prev => {
+          if (prev <= 1) {
+            handleSubmitTest();
+            return 0;
+          }
+          return prev - 1;
+        });
+      }, 1000);
+    }
+    return () => clearInterval(timer);
+  }, [testStarted, testCompleted, timeRemaining]);
+
+  const formatTime = (seconds) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  const addQuestion = () => {
+    if (currentQuestion.question && currentQuestion.options.every(opt => opt)) {
+      setQuestions([...questions, { ...currentQuestion, id: Date.now() }]);
+      setCurrentQuestion({
+        question: '',
+        options: ['', '', '', ''],
+        correctAnswer: 0
+      });
+    }
+  };
+
+  const deleteQuestion = (id) => {
+    setQuestions(questions.filter(q => q.id !== id));
+  };
+
+  const generateTestLink = () => {
+    const link = `https://inspired-vision-linux-test.claude.ai/exam`;
+    setTestLink(link);
+  };
+
+  const startTest = () => {
+    if (studentEmail && questions.length > 0) {
+      setTestStarted(true);
+      setStudentAnswers(new Array(questions.length).fill(null));
+    }
+  };
+
+  const handleAnswerSelect = (questionIndex, optionIndex) => {
+    const newAnswers = [...studentAnswers];
+    newAnswers[questionIndex] = optionIndex;
+    setStudentAnswers(newAnswers);
+  };
+
+  const handleSubmitTest = () => {
+    setTestCompleted(true);
+    setTestStarted(false);
+    
+    let correctCount = 0;
+    questions.forEach((q, index) => {
+      if (studentAnswers[index] === q.correctAnswer) {
+        correctCount++;
+      }
+    });
+
+    const result = {
+      email: studentEmail,
+      score: correctCount,
+      total: questions.length,
+      percentage: ((correctCount / questions.length) * 100).toFixed(2),
+      answers: studentAnswers,
+      submittedAt: new Date().toLocaleString()
+    };
+
+    setStudentResult(result);
+    setShowResults(true);
+  };
+
+  // Teacher View - Create Test
+  if (mode === 'teacher' && !testLink) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-6">
+        <div className="max-w-4xl mx-auto">
+          <div className="bg-white rounded-lg shadow-lg p-8">
+            <h1 className="text-3xl font-bold text-indigo-900 mb-6 flex items-center gap-3">
+              <Edit2 className="w-8 h-8" />
+              Create Test - Teacher Panel
+            </h1>
+
+            <div className="mb-8 p-4 bg-indigo-50 rounded-lg">
+              <p className="text-indigo-900 font-semibold">Test Duration: 30 minutes</p>
+              <p className="text-indigo-700">Total Questions: {questions.length}</p>
+            </div>
+
+            {/* Add Question Form */}
+            <div className="mb-8 p-6 bg-gray-50 rounded-lg border-2 border-gray-200">
+              <h2 className="text-xl font-semibold mb-4 text-gray-800">Add New Question</h2>
+              
+              <input
+                type="text"
+                placeholder="Enter question"
+                value={currentQuestion.question}
+                onChange={(e) => setCurrentQuestion({...currentQuestion, question: e.target.value})}
+                className="w-full p-3 border-2 border-gray-300 rounded-lg mb-4 focus:border-indigo-500 focus:outline-none"
+              />
+
+              <div className="space-y-3 mb-4">
+                {currentQuestion.options.map((option, index) => (
+                  <div key={index} className="flex items-center gap-3">
+                    <input
+                      type="radio"
+                      name="correctAnswer"
+                      checked={currentQuestion.correctAnswer === index}
+                      onChange={() => setCurrentQuestion({...currentQuestion, correctAnswer: index})}
+                      className="w-5 h-5"
+                    />
+                    <input
+                      type="text"
+                      placeholder={`Option ${index + 1}`}
+                      value={option}
+                      onChange={(e) => {
+                        const newOptions = [...currentQuestion.options];
+                        newOptions[index] = e.target.value;
+                        setCurrentQuestion({...currentQuestion, options: newOptions});
+                      }}
+                      className="flex-1 p-3 border-2 border-gray-300 rounded-lg focus:border-indigo-500 focus:outline-none"
+                    />
+                    <span className="text-sm text-gray-600">Correct</span>
+                  </div>
+                ))}
+              </div>
+
+              <button
+                onClick={addQuestion}
+                className="w-full bg-indigo-600 text-white py-3 rounded-lg hover:bg-indigo-700 transition flex items-center justify-center gap-2 font-semibold"
+              >
+                <Plus className="w-5 h-5" />
+                Add Question
+              </button>
+            </div>
+
+            {/* Questions List */}
+            {questions.length > 0 && (
+              <div className="mb-8">
+                <h2 className="text-xl font-semibold mb-4 text-gray-800">Questions Added ({questions.length})</h2>
+                <div className="space-y-4">
+                  {questions.map((q, index) => (
+                    <div key={q.id} className="p-4 bg-white border-2 border-gray-200 rounded-lg">
+                      <div className="flex justify-between items-start">
+                        <div className="flex-1">
+                          <p className="font-semibold text-gray-800 mb-2">Q{index + 1}. {q.question}</p>
+                          <div className="space-y-1 ml-4">
+                            {q.options.map((opt, optIndex) => (
+                              <p key={optIndex} className={`text-sm ${optIndex === q.correctAnswer ? 'text-green-600 font-semibold' : 'text-gray-600'}`}>
+                                {optIndex + 1}. {opt} {optIndex === q.correctAnswer && '✓'}
+                              </p>
+                            ))}
+                          </div>
+                        </div>
+                        <button
+                          onClick={() => deleteQuestion(q.id)}
+                          className="text-red-500 hover:text-red-700"
+                        >
+                          <X className="w-5 h-5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Generate Link Button */}
+            {questions.length >= 1 && (
+              <div className="space-y-3">
+                <p className="text-sm text-gray-600 text-center">You can add up to 30 questions</p>
+                <button
+                  onClick={generateTestLink}
+                  className="w-full bg-green-600 text-white py-4 rounded-lg hover:bg-green-700 transition font-bold text-lg"
+                >
+                  Generate Test Link
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Test Link Generated View
+  if (mode === 'teacher' && testLink) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-green-50 to-emerald-100 p-6 flex items-center justify-center">
+        <div className="bg-white rounded-lg shadow-lg p-8 max-w-2xl w-full">
+          <h1 className="text-3xl font-bold text-green-900 mb-6 text-center">Test Link Generated!</h1>
+          
+          <div className="mb-6 p-4 bg-green-50 rounded-lg border-2 border-green-200">
+            <p className="text-sm text-gray-600 mb-2">Share this link with your students:</p>
+            <p className="text-lg font-mono bg-white p-3 rounded border border-green-300 break-all">{testLink}</p>
+          </div>
+
+          <div className="mb-6 p-4 bg-blue-50 rounded-lg">
+            <p className="font-semibold text-blue-900 mb-2">Test Details:</p>
+            <p className="text-blue-800">Total Questions: {questions.length}</p>
+            <p className="text-blue-800">Duration: 30 minutes</p>
+          </div>
+
+          <button
+            onClick={() => setMode('student')}
+            className="w-full bg-indigo-600 text-white py-3 rounded-lg hover:bg-indigo-700 transition font-semibold mb-3"
+          >
+            Switch to Student View (Demo)
+          </button>
+
+          <button
+            onClick={() => setMode('teacher')}
+            className="w-full bg-green-600 text-white py-3 rounded-lg hover:bg-green-700 transition font-semibold mb-3"
+          >
+            View Student Results
+          </button>
+
+          <button
+            onClick={() => {
+              setTestLink('');
+              setMode('teacher');
+            }}
+            className="w-full bg-gray-600 text-white py-3 rounded-lg hover:bg-gray-700 transition font-semibold"
+          >
+            Create New Test
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Student Login View
+  if (mode === 'student' && !testStarted && !testCompleted) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-purple-50 to-pink-100 p-6 flex items-center justify-center">
+        <div className="bg-white rounded-lg shadow-lg p-8 max-w-md w-full">
+          <h1 className="text-3xl font-bold text-purple-900 mb-6 text-center">Student Login</h1>
+          
+          <div className="mb-6">
+            <label className="block text-gray-700 font-semibold mb-2">
+              <Mail className="w-5 h-5 inline mr-2" />
+              Enter Your Email
+            </label>
+            <input
+              type="email"
+              placeholder="student@example.com"
+              value={studentEmail}
+              onChange={(e) => setStudentEmail(e.target.value)}
+              className="w-full p-3 border-2 border-gray-300 rounded-lg focus:border-purple-500 focus:outline-none"
+            />
+          </div>
+
+          <div className="mb-6 p-4 bg-purple-50 rounded-lg">
+            <p className="text-purple-900 font-semibold">Test Information:</p>
+            <p className="text-purple-800">Questions: {questions.length}</p>
+            <p className="text-purple-800">Time Limit: 30 minutes</p>
+            <p className="text-purple-800 text-sm mt-2">⚠️ Timer starts when you click "Start Test"</p>
+          </div>
+
+          <button
+            onClick={startTest}
+            disabled={!studentEmail}
+            className="w-full bg-purple-600 text-white py-3 rounded-lg hover:bg-purple-700 transition font-bold text-lg disabled:bg-gray-400 disabled:cursor-not-allowed"
+          >
+            Start Test
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Test Taking View
+  if (mode === 'student' && testStarted && !testCompleted) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-cyan-100 p-6">
+        <div className="max-w-4xl mx-auto">
+          <div className="bg-white rounded-lg shadow-lg p-8">
+            <div className="flex justify-between items-center mb-6 p-4 bg-red-50 rounded-lg border-2 border-red-200">
+              <div>
+                <p className="text-gray-700">Student: <span className="font-semibold">{studentEmail}</span></p>
+              </div>
+              <div className="flex items-center gap-2 text-red-600 font-bold text-xl">
+                <Clock className="w-6 h-6" />
+                {formatTime(timeRemaining)}
+              </div>
+            </div>
+
+            <div className="space-y-6 mb-8">
+              {questions.map((q, qIndex) => (
+                <div key={q.id} className="p-6 bg-gray-50 rounded-lg border-2 border-gray-200">
+                  <h3 className="font-bold text-lg text-gray-800 mb-4">
+                    Question {qIndex + 1}. {q.question}
+                  </h3>
+                  <div className="space-y-3">
+                    {q.options.map((option, optIndex) => (
+                      <label
+                        key={optIndex}
+                        className={`flex items-center p-3 rounded-lg cursor-pointer transition ${
+                          studentAnswers[qIndex] === optIndex
+                            ? 'bg-blue-100 border-2 border-blue-500'
+                            : 'bg-white border-2 border-gray-300 hover:border-blue-300'
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name={`question-${qIndex}`}
+                          checked={studentAnswers[qIndex] === optIndex}
+                          onChange={() => handleAnswerSelect(qIndex, optIndex)}
+                          className="w-5 h-5 mr-3"
+                        />
+                        <span className="text-gray-800">{option}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <button
+              onClick={handleSubmitTest}
+              className="w-full bg-green-600 text-white py-4 rounded-lg hover:bg-green-700 transition font-bold text-lg flex items-center justify-center gap-2"
+            >
+              <Send className="w-5 h-5" />
+              Submit Test
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Student Results View (Simple Confirmation)
+  if (showResults && studentResult && mode === 'student') {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-green-50 to-emerald-100 p-6 flex items-center justify-center">
+        <div className="bg-white rounded-lg shadow-lg p-8 max-w-md w-full text-center">
+          <div className="w-16 h-16 bg-green-500 rounded-full flex items-center justify-center mx-auto mb-4">
+            <Send className="w-8 h-8 text-white" />
+          </div>
+          <h1 className="text-3xl font-bold text-gray-900 mb-4">Test Submitted Successfully!</h1>
+          <p className="text-gray-600 mb-2">Student: {studentResult.email}</p>
+          <p className="text-gray-600 mb-6">Submitted: {studentResult.submittedAt}</p>
+          
+          <div className="p-4 bg-blue-50 rounded-lg mb-6">
+            <p className="text-blue-900 font-semibold">Your test has been submitted to the teacher.</p>
+            <p className="text-blue-800 text-sm mt-2">The teacher will review and declare your result.</p>
+          </div>
+
+          <button
+            onClick={() => {
+              setShowResults(false);
+              setTestCompleted(false);
+              setStudentEmail('');
+              setStudentAnswers([]);
+              setTimeRemaining(1800);
+              setMode('student');
+            }}
+            className="w-full bg-indigo-600 text-white py-3 rounded-lg hover:bg-indigo-700 transition font-semibold"
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Teacher Results View (Detailed with Answers)
+  if (showResults && studentResult && mode === 'teacher') {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-yellow-50 to-orange-100 p-6">
+        <div className="max-w-4xl mx-auto">
+          <div className="bg-white rounded-lg shadow-lg p-8">
+            <div className="text-center mb-8">
+              <Award className="w-16 h-16 text-yellow-500 mx-auto mb-4" />
+              <h1 className="text-3xl font-bold text-gray-900 mb-2">Student Test Results</h1>
+              <p className="text-gray-600">Student: {studentResult.email}</p>
+              <p className="text-gray-600">Submitted: {studentResult.submittedAt}</p>
+            </div>
+
+            <div className="grid grid-cols-3 gap-4 mb-8">
+              <div className="p-4 bg-blue-50 rounded-lg text-center">
+                <p className="text-blue-600 font-semibold">Total Questions</p>
+                <p className="text-3xl font-bold text-blue-900">{studentResult.total}</p>
+              </div>
+              <div className="p-4 bg-green-50 rounded-lg text-center">
+                <p className="text-green-600 font-semibold">Correct Answers</p>
+                <p className="text-3xl font-bold text-green-900">{studentResult.score}</p>
+              </div>
+              <div className="p-4 bg-purple-50 rounded-lg text-center">
+                <p className="text-purple-600 font-semibold">Percentage</p>
+                <p className="text-3xl font-bold text-purple-900">{studentResult.percentage}%</p>
+              </div>
+            </div>
+
+            <div className="p-4 bg-yellow-50 rounded-lg mb-6 border-2 border-yellow-200">
+              <p className="text-yellow-900 font-bold text-center text-xl">
+                Result: {parseFloat(studentResult.percentage) >= 50 ? '✓ PASS' : '✗ FAIL'}
+              </p>
+            </div>
+
+            <h2 className="text-2xl font-bold text-gray-900 mb-4">Answer Review</h2>
+            <div className="space-y-4 mb-8">
+              {questions.map((q, qIndex) => {
+                const isCorrect = studentResult.answers[qIndex] === q.correctAnswer;
+                return (
+                  <div key={q.id} className={`p-4 rounded-lg border-2 ${isCorrect ? 'bg-green-50 border-green-300' : 'bg-red-50 border-red-300'}`}>
+                    <p className="font-semibold text-gray-800 mb-2">Q{qIndex + 1}. {q.question}</p>
+                    <p className="text-sm text-gray-700">
+                      Student's answer: <span className={isCorrect ? 'text-green-700 font-semibold' : 'text-red-700 font-semibold'}>
+                        {studentResult.answers[qIndex] !== null ? q.options[studentResult.answers[qIndex]] : 'Not answered'}
+                      </span>
+                    </p>
+                    {!isCorrect && (
+                      <p className="text-sm text-green-700 mt-1">
+                        Correct answer: <span className="font-semibold">{q.options[q.correctAnswer]}</span>
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            <button
+              onClick={() => {
+                setShowResults(false);
+                setTestCompleted(false);
+                setStudentEmail('');
+                setStudentAnswers([]);
+                setTimeRemaining(1800);
+                setMode('teacher');
+                setTestLink('');
+              }}
+              className="w-full bg-indigo-600 text-white py-3 rounded-lg hover:bg-indigo-700 transition font-semibold"
+            >
+              Back to Teacher Panel
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return null;
+};
+
+export default StudentTestSystem;
